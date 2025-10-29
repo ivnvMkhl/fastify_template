@@ -1,0 +1,1 @@
+{"root":["./src/index.ts","./src/controllers/AuthController.ts","./src/controllers/HealthController.ts","./src/controllers/index.ts","./src/middleware/auth.ts","./src/routes/auth.ts","./src/routes/health.ts","./src/routes/index.ts","./src/services/AuthService.ts","./src/types/fastify.d.ts","./src/types/index.ts","./src/utils/container.ts"],"version":"5.9.3"}

@@ -1,0 +1,113 @@
+version: '3.8'
+
+services:
+    # PostgreSQL 18 database server
+    postgres:
+        image: postgres:18
+        container_name: app-postgres
+        environment:
+            POSTGRES_USER: ${POSTGRES_USER}
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+            POSTGRES_DB: ${POSTGRES_DB}
+
+            KEYCLOAK_DB_NAME: ${KEYCLOAK_DB_NAME}
+            KEYCLOAK_DB_USER: ${KEYCLOAK_DB_USER}
+            KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+            - ./init-db:/docker-entrypoint-initdb.d
+        ports:
+            - '${POSTGRES_PORT:-5432}:5432'
+        networks:
+            - app-network
+        restart: unless-stopped
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}']
+            interval: 10s
+            timeout: 5s
+            retries: 5
+
+    # Keycloak server
+    keycloak:
+        image: quay.io/keycloak/keycloak:23.0.7
+        container_name: keycloak-server
+        environment:
+            # Database configuration
+            KC_DB: postgres
+            KC_DB_URL: jdbc:postgresql://postgres:5432/${KEYCLOAK_DB_NAME}
+            KC_DB_USERNAME: ${KEYCLOAK_DB_USER}
+            KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+
+            # Keycloak configuration
+            KC_HOSTNAME: localhost
+            KC_HOSTNAME_PORT: ${KEYCLOAK_PORT:-8080}
+            KC_HOSTNAME_STRICT_HTTPS: false
+            KC_HTTP_ENABLED: true
+
+            # Admin user configuration
+            KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN}
+            KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+
+            # JVM configuration
+            JAVA_OPTS_APPEND: '-Xms512m -Xmx1024m'
+        ports:
+            - '${KEYCLOAK_PORT:-8080}:8080'
+        depends_on:
+            postgres:
+                condition: service_healthy
+        networks:
+            - app-network
+        restart: unless-stopped
+        command: start-dev
+        healthcheck:
+            test: ['CMD-SHELL', 'curl -f http://localhost:8080/health/ready || exit 1']
+            interval: 30s
+            timeout: 10s
+            retries: 5
+            start_period: 60s
+
+    # Fastify Application
+    app:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        container_name: fastify-app
+        environment:
+            # Database configuration
+            DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+
+            # Keycloak configuration
+            KEYCLOAK_UI_URL: ${KEYCLOAK_UI_URL}
+            KEYCLOAK_INNER_URL: ${KEYCLOAK_INNER_URL}
+            KEYCLOAK_REALM: ${KEYCLOAK_REALM}
+            KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID}
+            KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET}
+
+            # Application configuration
+            NODE_ENV: production
+            PORT: 3000
+            HOST: 0.0.0.0
+            COOKIE_SECRET: ${COOKIE_SECRET}
+
+        ports:
+            - '${APP_PORT:-3000}:3000'
+        depends_on:
+            postgres:
+                condition: service_healthy
+        networks:
+            - app-network
+        restart: unless-stopped
+        # healthcheck:
+        #     test: ['CMD-SHELL', 'node -e "require(\'http\').get(\'http://localhost:3000/health\', (res) => { process.exit(res.statusCode === 200 ? 0 : 1) })"']
+        #     interval: 30s
+        #     timeout: 10s
+        #     retries: 3
+        #     start_period: 30s
+
+volumes:
+    postgres_data:
+        driver: local
+
+networks:
+    app-network:
+        driver: bridge

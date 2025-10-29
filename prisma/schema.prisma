@@ -1,0 +1,12 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Note: Email verification and password reset tokens are managed by Keycloak
+// No custom models are needed as Keycloak handles this functionality
+

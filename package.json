@@ -1,0 +1,52 @@
+{
+    "name": "adminjs_test",
+    "version": "1.0.0",
+    "description": "Fastify TypeScript API с Prisma, PostgreSQL и Swagger документацией",
+    "type": "module",
+    "main": "dist/index.js",
+    "scripts": {
+        "clean": "rm -rf dist",
+        "compile": "npm run clean && tsc --build tsconfig.json && tsc-alias -p tsconfig.json",
+        "start": "node dist/index.js",
+        "dev": "prisma generate && nodemon -w './src' --exec 'npm run compile && npm run start'",
+        "db:generate": "prisma generate",
+        "db:push": "prisma db push",
+        "db:migrate": "prisma migrate dev",
+        "db:studio": "prisma studio",
+        "test": "echo \"Error: no test specified\" && exit 1",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "docker:stop": "docker compose down",
+        "docker:run": "docker compose up -d",
+        "docker:rebuild_app": "docker compose up --build -d app"
+    },
+    "keywords": [
+        "fastify",
+        "typescript",
+        "swagger",
+        "postgresql",
+        "prisma",
+        "api"
+    ],
+    "author": "",
+    "license": "ISC",
+    "dependencies": {
+        "@fastify/cookie": "11.0.2",
+        "@fastify/cors": "11.1.0",
+        "@fastify/formbody": "8.0.2",
+        "@fastify/swagger": "9.5.2",
+        "@fastify/swagger-ui": "5.2.3",
+        "@prisma/client": "6.17.1",
+        "awilix": "12.0.5",
+        "fastify": "5.6.1",
+        "prisma": "6.17.1",
+        "tsc-alias": "1.8.16"
+    },
+    "devDependencies": {
+        "@types/node": "24.8.0",
+        "nodemon": "3.1.10",
+        "prettier": "3.6.2",
+        "tsconfig-paths": "4.2.0",
+        "typescript": "5.9.3"
+    }
+}
